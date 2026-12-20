@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import axiosInstance from "../utils/axiosInstance";
 
 const VerifyEmailPage = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const [email, setEmail] = useState("");
   const [userId, setUserId] = useState("");
   const [loading, setLoading] = useState(false);
@@ -12,17 +13,47 @@ const VerifyEmailPage = () => {
   const inputsRef = useRef([]);
 
   useEffect(() => {
-    const storedEmail = localStorage.getItem("pendingEmail");
-    const storedUserId = localStorage.getItem("pendingUserId");
+    const params = new URLSearchParams(location.search);
+    const stateUserId = location.state?.userId;
+    const queryUserId = params.get("userId");
 
-    if (!storedEmail || !storedUserId) {
+    const rawStoredUserId =
+      localStorage.getItem("pendingUserId") ||
+      localStorage.getItem("pendingVerifyUserId");
+    const storedUserId =
+      rawStoredUserId && rawStoredUserId !== "undefined" && rawStoredUserId !== "null"
+        ? rawStoredUserId
+        : "";
+
+    const resolvedUserId =
+      stateUserId && stateUserId !== "undefined"
+        ? String(stateUserId)
+        : queryUserId && queryUserId !== "undefined"
+        ? String(queryUserId)
+        : storedUserId;
+
+    const storedEmail =
+      location.state?.email ||
+      params.get("email") ||
+      localStorage.getItem("pendingEmail") ||
+      "";
+
+    if (!resolvedUserId) {
+      localStorage.removeItem("pendingUserId");
+      localStorage.removeItem("pendingVerifyUserId");
       toast.error("Session expired. Please register again.");
-      navigate("/register");
-    } else {
-      setEmail(storedEmail);
-      setUserId(storedUserId);
+      navigate("/register", { replace: true });
+      return;
     }
-  }, [navigate]);
+
+    localStorage.setItem("pendingUserId", resolvedUserId);
+    if (storedEmail) {
+      localStorage.setItem("pendingEmail", storedEmail);
+    }
+
+    setEmail(storedEmail);
+    setUserId(resolvedUserId);
+  }, [location.search, location.state, navigate]);
 
   const handleChange = (e, index) => {
     const value = e.target.value;
@@ -45,7 +76,13 @@ const VerifyEmailPage = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const code = otp.join("");
+    const code = otp.join("").trim();
+
+    if (!userId || userId === "undefined") {
+      toast.error("Invalid user session. Please register again.");
+      navigate("/register", { replace: true });
+      return;
+    }
 
     if (code.length !== 6) {
       return toast.error("Enter a valid 6-digit code.");
@@ -54,12 +91,11 @@ const VerifyEmailPage = () => {
     try {
       setLoading(true);
       await axiosInstance.post("/api/auth/verify-email", { userId, code });
-      
-
 
       toast.success("Email verified!");
       localStorage.removeItem("pendingEmail");
       localStorage.removeItem("pendingUserId");
+      localStorage.removeItem("pendingVerifyUserId");
       navigate("/login");
     } catch (error) {
       toast.error(error.response?.data?.message || "Invalid or expired code.");
@@ -69,11 +105,15 @@ const VerifyEmailPage = () => {
   };
 
   const handleResend = async () => {
+    if (!email) {
+      return toast.error("Email not found. Please register again.");
+    }
+
     try {
       await axiosInstance.post("/api/auth/resend-code", { email });
       toast.success("Verification code resent to your email.");
     } catch (error) {
-      toast.error("Could not resend verification code.");
+      toast.error(error.response?.data?.message || "Could not resend verification code.");
     }
   };
 
