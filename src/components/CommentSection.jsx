@@ -1,9 +1,10 @@
+
 import { useState, useEffect } from "react";
 import { useSelector } from "react-redux";
 import axiosInstance from "../utils/axiosInstance";
+import { getImageUrl } from "../utils/imageUrl";
 import moment from "moment";
 
-const baseURL = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000";
 const CommentSection = ({ blogId }) => {
   const [comment, setComment] = useState("");
   const [comments, setComments] = useState([]);
@@ -13,7 +14,6 @@ const CommentSection = ({ blogId }) => {
   const [editedText, setEditedText] = useState("");
 
   const { user, accessToken: token } = useSelector((state) => state.auth);
-
 
   const fetchComments = async () => {
     setLoading(true);
@@ -82,16 +82,11 @@ const CommentSection = ({ blogId }) => {
     }
   };
 
-
   const getProfilePicture = (profilePicture) => {
     if (!profilePicture) return "/default-profile.png";
 
-    const filename = profilePicture.split("/").pop();
-    return `${baseURL}/uploads/${filename}`;
+    return getImageUrl(profilePicture);
   };
-
-
-
 
   useEffect(() => {
     fetchComments();
@@ -139,6 +134,10 @@ const CommentSection = ({ blogId }) => {
                     src={getProfilePicture(cmt.user?.profilePicture)}
                     alt={cmt.user?.username || "User"}
                     className="w-10 h-10 rounded-full object-cover border shadow-sm"
+                    onError={(e) => {
+                      e.target.onerror = null;
+                      e.target.src = "/default-profile.png";
+                    }}
                   />
                   <div>
                     <p className="font-medium text-gray-700">

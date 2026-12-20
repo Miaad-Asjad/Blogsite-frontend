@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
@@ -5,6 +6,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { logoutUser } from '../redux/authSlice';
 import { ChevronDown } from 'lucide-react';
 import axiosInstance from '../utils/axiosInstance';
+import { getImageUrl } from '../utils/imageUrl';
 
 const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -17,14 +19,13 @@ const Navbar = () => {
   const location = useLocation();
   const { user } = useSelector((state) => state.auth);
 
-  const baseURL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
-
   const toggleMenu = () => setIsOpen((prev) => !prev);
   const toggleCategory = () => setCategoryOpen((prev) => !prev);
 
   const handleLogout = async () => {
     if (isLoggingOut) return;
     setIsLoggingOut(true);
+
     try {
       const resultAction = await dispatch(logoutUser());
       if (logoutUser.fulfilled.match(resultAction)) {
@@ -47,6 +48,7 @@ const Navbar = () => {
         console.error('Failed to fetch categories:', err);
       }
     };
+
     fetchCategories();
   }, []);
 
@@ -58,8 +60,7 @@ const Navbar = () => {
   const getProfileImageURL = (user) => {
     if (!user?.profilePicture) return '/default-profile.png';
 
-    const filename = user.profilePicture.split('/').pop();
-    return `${baseURL}/uploads/${filename}`;
+    return getImageUrl(user.profilePicture);
   };
 
   const renderProfileImage = () => (
@@ -69,6 +70,10 @@ const Navbar = () => {
         alt="Profile"
         className="w-9 h-9 rounded-full object-cover border border-gray-300"
         loading="lazy"
+        onError={(e) => {
+          e.target.onerror = null;
+          e.target.src = '/default-profile.png';
+        }}
       />
     </Link>
   );
@@ -160,6 +165,7 @@ const Navbar = () => {
               className="fixed inset-0 bg-opacity-20 backdrop-blur-sm z-40"
               onClick={toggleMenu}
             />
+
             <motion.div
               initial={{ x: '-100%' }}
               animate={{ x: 0 }}

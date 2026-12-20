@@ -1,6 +1,8 @@
-import  { useEffect, useState } from 'react';
+
+import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import axiosInstance from '../utils/axiosInstance';
+import { getImageUrl } from '../utils/imageUrl';
 import { motion } from 'framer-motion';
 import CommentSection from '../components/CommentSection';
 import Loader from '../components/Loader';
@@ -12,7 +14,7 @@ const PostPage = () => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // ✅ Scroll to top on blog open
+    // Scroll to top on blog open
     window.scrollTo(0, 0);
 
     const fetchBlog = async () => {
@@ -58,13 +60,17 @@ const PostPage = () => {
         </h1>
 
         <div className="flex flex-wrap items-center text-sm sm:text-base text-gray-600 mb-8 gap-2">
-          <span>By <span className="font-semibold">{blog.author?.name || 'Anonymous'}</span></span>
+          <span>
+            By <span className="font-semibold">{blog.author?.name || 'Anonymous'}</span>
+          </span>
           <span>•</span>
-          <span>{new Date(blog.createdAt).toLocaleDateString(undefined, {
-            year: 'numeric',
-            month: 'long',
-            day: 'numeric'
-          })}</span>
+          <span>
+            {new Date(blog.createdAt).toLocaleDateString(undefined, {
+              year: 'numeric',
+              month: 'long',
+              day: 'numeric'
+            })}
+          </span>
           {blog.category && (
             <>
               <span>•</span>
@@ -75,9 +81,13 @@ const PostPage = () => {
 
         {blog.image && (
           <img
-            src={`${import.meta.env.VITE_API_BASE_URL}/uploads/${blog.image}`}
+            src={getImageUrl(blog.image)}
             alt={blog.title}
             className="w-full h-auto rounded-md mb-8 object-cover max-h-96"
+            onError={(e) => {
+              e.target.onerror = null;
+              e.target.src = '/default-blog-image.jpg';
+            }}
           />
         )}
 

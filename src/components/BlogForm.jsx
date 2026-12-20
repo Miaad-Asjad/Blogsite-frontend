@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { Editor } from "@tinymce/tinymce-react";
 import axiosInstance from "../utils/axiosInstance";
+import { getImageUrl } from "../utils/imageUrl";
 
 const BlogForm = ({
   formData,
@@ -16,21 +17,19 @@ const BlogForm = ({
   const [loadingCategories, setLoadingCategories] = useState(false);
   const [error, setError] = useState("");
 
-  const imageBaseURL =
-    import.meta.env.VITE_API_BASE_URL || "http://localhost:5000";
+  const imageBaseURL = import.meta.env.VITE_API_BASE_URL || "";
 
-  
   useEffect(() => {
     if (initialData) {
       setFormData({
         title: initialData.title || "",
         description: initialData.description || "",
         category: initialData.category?.slug || "",
-        image: "", 
+        image: "",
       });
 
       if (initialData.image) {
-        setFilePreview(`${imageBaseURL}/uploads/${initialData.image}`);
+        setFilePreview(getImageUrl(initialData.image));
       }
     }
   }, [initialData]);

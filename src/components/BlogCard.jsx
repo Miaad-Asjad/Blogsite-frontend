@@ -1,7 +1,9 @@
+
 import { Link, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { useSelector } from "react-redux";
 import axiosInstance from "../utils/axiosInstance";
+import { getImageUrl } from "../utils/imageUrl";
 import { FaEdit, FaTrash } from "react-icons/fa";
 
 const BlogCard = ({ blog, showActions = false }) => {
@@ -9,8 +11,7 @@ const BlogCard = ({ blog, showActions = false }) => {
   const { user } = useSelector((state) => state.auth);
   const navigate = useNavigate();
 
-  const baseURL = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000";
-  const imageURL = image?.startsWith("http") ? image : `${baseURL}/uploads/${image}`;
+  const imageURL = getImageUrl(image);
 
   const isAuthor = user?._id === author?._id;
 
@@ -45,7 +46,6 @@ const BlogCard = ({ blog, showActions = false }) => {
         />
       </div>
 
-    
       <div className="p-4 flex flex-col justify-between flex-grow">
         <Link to={`/blogs/${_id}`} className="flex flex-col gap-2 mb-4 flex-grow overflow-hidden">
           <p className="text-xs text-blue-600 font-semibold uppercase tracking-wide">
@@ -56,19 +56,16 @@ const BlogCard = ({ blog, showActions = false }) => {
             {title}
           </h3>
 
-          
           <div className="text-sm text-gray-700 line-clamp-3 leading-[1.5] max-h-[4.5rem] overflow-hidden">
             <div dangerouslySetInnerHTML={{ __html: description }} />
           </div>
         </Link>
 
-      
-       <div className="flex justify-between items-center text-xs text-gray-400 mt-2">
+        <div className="flex justify-between items-center text-xs text-gray-400 mt-2">
           <span>{author?.name || "Unknown author"}</span>
           <span>{new Date(createdAt).toLocaleDateString()}</span>
         </div>
 
-    
         {showActions && isAuthor && (
           <div className="mt-4 flex gap-4 text-sm">
             <button

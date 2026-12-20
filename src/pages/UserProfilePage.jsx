@@ -3,11 +3,7 @@ import { useParams } from 'react-router-dom';
 import axiosInstance from '../utils/axiosInstance';
 import BlogCard from '../components/BlogCard';
 import EditProfileForm from '../components/EditProfileForm';
-
-const baseURL =
-  window.location.hostname === 'localhost'
-    ? 'http://localhost:5000'
-    : import.meta.env.VITE_API_BASE_URL;
+import { getImageUrl } from '../utils/imageUrl';
 
 const UserProfilePage = () => {
   const { userId } = useParams();
@@ -34,13 +30,6 @@ const UserProfilePage = () => {
 
     fetchUserData();
   }, [userId]);
-
-  const getProfileImageURL = () => {
-    if (!user?.profilePicture) return '/default-profile.png';
-
-    const filename = user.profilePicture.split('/').pop();
-    return `${baseURL}/uploads/${filename}`;
-  };
 
   const handleProfileUpdated = (updatedUserData) => {
     setUser(updatedUserData);
@@ -74,10 +63,13 @@ const UserProfilePage = () => {
 
   return (
     <div className="max-w-6xl mx-auto px-4 py-10">
-      
       <div className="flex flex-col md:flex-row items-center gap-6 mb-10 border-b pb-6">
         <img
-          src={getProfileImageURL()}
+          src={
+            user?.profilePicture
+              ? getImageUrl(user.profilePicture.split('/').pop())
+              : '/default-profile.png'
+          }
           alt={user.name || 'User Profile'}
           className="w-24 h-24 rounded-full object-cover border-2 border-blue-500 shadow-md"
         />
@@ -126,7 +118,6 @@ const UserProfilePage = () => {
             {blogs.map((blog) => (
               <BlogCard key={blog._id} blog={blog} showActions={true} />
             ))}
-
           </div>
         )}
       </div>
@@ -135,4 +126,3 @@ const UserProfilePage = () => {
 };
 
 export default UserProfilePage;
-
